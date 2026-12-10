@@ -7,7 +7,7 @@
 
 enum BlackUrn
 {
-    DATA_NIGHTBANE     = 11,
+    DATA_NIGHTBANE     = 10,  // karazhan.h on the Wave D core (was 11)
     NPC_NIGHTBANE      = 17225,
     ITEM_BLACKENED_URN = 24140
 };
