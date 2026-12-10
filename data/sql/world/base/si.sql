@@ -58,7 +58,6 @@ UPDATE `creature` SET `npcflag` = 691     WHERE `guid` = 1803;    -- Alexander C
 UPDATE `creature` SET `npcflag` = 691     WHERE `guid` = 26771;   -- Miles Welsh
 UPDATE `creature` SET `npcflag` = 129     WHERE `guid` = 38112;   -- Joanna Whitehall
 UPDATE `creature` SET `npcflag` = 689     WHERE `guid` = 46320;   -- Elissa Dumas
-UPDATE `creature` SET `npcflag` = 1048705 WHERE `guid` = 615006;  -- Deze Snowbane
 
 DELETE FROM `gossip_menu_option` WHERE `MenuID` = 4533 AND `OptionID` = 3;
 DELETE FROM `gossip_menu_option` WHERE `MenuID` = 4566 AND `OptionID` = 3; 
