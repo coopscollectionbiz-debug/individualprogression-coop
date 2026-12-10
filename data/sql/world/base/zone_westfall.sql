@@ -127,4 +127,7 @@ DELETE FROM `creature_template_spell` WHERE `CreatureID` = 589 AND `Index` = 0;
 INSERT INTO `creature_template_spell` (`CreatureID`, `Index`, `Spell`, `VerifiedBuild`) VALUES (589, 0, 19816, 12340);
 
 -- Quest line 'A Swift Message' should be for humans only.
-UPDATE `quest_template` SET `AllowableRaces` = 1 WHERE `ID` IN (6181, 6261, 6281, 6285);
+-- WHE: only while another stock race can still take it (1790 = the stock races except Human), so
+-- race bits other modules add next to Human survive a re-run.
+UPDATE `quest_template` SET `AllowableRaces` = 1 WHERE `ID` IN (6181, 6261, 6281, 6285)
+  AND (`AllowableRaces` = 0 OR (`AllowableRaces` & 1790) <> 0);
