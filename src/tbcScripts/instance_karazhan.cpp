@@ -26,9 +26,12 @@ public:
         {
             if (InstanceScript* pInstance = go->GetInstanceScript())
             {
-                if (pInstance->GetData(DATA_NIGHTBANE) != DONE && !go->FindNearestCreature(NPC_NIGHTBANE, 40.0f))
+                // Wave D: Nightbane is a boss slot, so its state comes from GetBossState (GetData always returned 0),
+                // and the intro only starts on a living, unengaged Nightbane (review L12).
+                if (pInstance->GetBossState(DATA_NIGHTBANE) == NOT_STARTED && !go->FindNearestCreature(NPC_NIGHTBANE, 40.0f))
                     if (Creature* cr = ObjectAccessor::GetCreature(*player, pInstance->GetGuidData(DATA_NIGHTBANE)))
-                        cr->AI()->DoAction(0 /*ACTION_START_INTRO */);
+                        if (cr->IsAlive() && !cr->IsInCombat() && cr->AI())
+                            cr->AI()->DoAction(0 /*ACTION_START_INTRO */);
             }
         }
         else
