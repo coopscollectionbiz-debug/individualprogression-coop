@@ -5,6 +5,41 @@
 #include "IndividualProgression.h"
 #include "naxxramas_40.h"
 #include "ReputationMgr.h"
+#include "DataMap.h"
+#include "Timer.h"
+#include <atomic>
+
+namespace
+{
+    // WHE: progression is read on every hit, heal, DoT tick and visibility check, and each read walked ~20 quest
+    // statuses. Cache it per player for one second; every change made by this module drops the cache at once.
+    // The cache object is created once at login (CreateProgressionCache) and never erased while the player is in
+    // world, because group checks read other members' progression from other map threads. Readers only do a find.
+    char const* const IP_PROGRESSION_CACHE_KEY = "IP_ProgressionCache";
+    constexpr uint32 IP_PROGRESSION_CACHE_MS = 1000;
+
+    struct IPProgressionCache : DataMap::Base
+    {
+        std::atomic<uint32> stamp{0};
+        std::atomic<uint8> level{0};
+        std::atomic<bool> valid{false};
+    };
+
+    void DropProgressionCache(Player* player)
+    {
+        if (!player)
+            return;
+        if (IPProgressionCache* cache = player->CustomData.Get<IPProgressionCache>(IP_PROGRESSION_CACHE_KEY))
+            cache->valid.store(false);
+    }
+}
+
+void IndividualProgression::CreateProgressionCache(Player* player)
+{
+    // Called on the player's own map thread at login, before anyone else can read this player.
+    if (player)
+        player->CustomData.GetDefault<IPProgressionCache>(IP_PROGRESSION_CACHE_KEY);
+}
 
 IndividualProgression* IndividualProgression::instance()
 {
@@ -17,12 +52,24 @@ uint8 IndividualProgression::GetPlayerProgressionFromQuests(Player* player) cons
     if (!player || !player->IsInWorld())
         return 0;
 
+    IPProgressionCache* cache = player->CustomData.Get<IPProgressionCache>(IP_PROGRESSION_CACHE_KEY);
+    uint32 const now = getMSTime();
+    if (cache && cache->valid.load() && getMSTimeDiff(cache->stamp.load(), now) < IP_PROGRESSION_CACHE_MS)
+        return cache->level.load();
+
     uint8 progressionLevel = 0;
     for (uint8 i = PROGRESSION_MOLTEN_CORE; i <= PROGRESSION_WOTLK_TIER_5; ++i)
     {
         uint32 PROGRESSION_QUEST = 66000 + i;
         if (player->GetQuestStatus(PROGRESSION_QUEST) == QUEST_STATUS_REWARDED)
             progressionLevel = i;
+    }
+    if (cache)
+    {
+        cache->valid.store(false);
+        cache->level.store(progressionLevel);
+        cache->stamp.store(now);
+        cache->valid.store(true);
     }
     return progressionLevel;
 }
@@ -69,6 +116,7 @@ void IndividualProgression::UpdateProgressionState(Player* player, ProgressionSt
             player->CompleteQuest(PROGRESSION_QUEST);
             player->RewardQuest(quest, 0, player, false, false);
         }
+        DropProgressionCache(player);
     }
 }
 
@@ -108,6 +156,8 @@ void IndividualProgression::ForceUpdateProgressionState(Player* player, Progress
         player->RewardQuest(quest, 0, player, false, false);
         rewarded = true;
     }
+
+    DropProgressionCache(player);
 
     // RewardQuest saves the player. A downgrade without rewards still needs a save.
     if (removed && !rewarded)

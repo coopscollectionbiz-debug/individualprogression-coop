@@ -8,8 +8,7 @@ class IndividualPlayerProgression : public PlayerScript
 private:
     static bool IsTBCRaceStartingZone(uint32 mapid, float x, float y, float z)
     {
-        Map const *map = sMapMgr->FindMap(mapid, 0);
-        uint32 zoneId = map->GetZoneId(0, x, y, z);
+        uint32 zoneId = sMapMgr->GetZoneId(PHASEMASK_NORMAL, mapid, x, y, z); // WHE: FindMap can be null before the base map exists
         return (zoneId == AREA_AZUREMYST_ISLE || zoneId == AREA_BLOODMYST_ISLE || zoneId == AREA_GHOSTLANDS || zoneId == AREA_EVERSONG_WOODS ||
                 zoneId == AREA_THE_EXODAR || zoneId == AREA_SILVERMOON_CITY || zoneId == AREA_AMMEN_VALE || zoneId == AREA_VEILED_SEA);
     }
@@ -19,6 +18,8 @@ public:
 
     void OnPlayerLogin(Player* player) override
     {
+        IndividualProgression::CreateProgressionCache(player);
+
         if (!sIndividualProgression->enabled)
             return;
 
@@ -650,8 +651,7 @@ public:
                     return IsTBCRaceStartingZone(mapid, x, y, z);
             }
 
-            Map const *map = sMapMgr->FindMap(mapid, 0);
-            uint32 zoneId = map->GetZoneId(0, x, y, z);
+            uint32 zoneId = sMapMgr->GetZoneId(PHASEMASK_NORMAL, mapid, x, y, z); // WHE: FindMap can be null before the base map exists
 
             if (!sIndividualProgression->hasPassedProgression(player, PROGRESSION_TBC_TIER_4) && zoneId == AREA_ISLE_OF_QUEL_DANAS)
             {
