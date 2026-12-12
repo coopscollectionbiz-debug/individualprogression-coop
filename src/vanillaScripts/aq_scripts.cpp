@@ -270,9 +270,21 @@ public:
         uint32 eventStep;
         uint32 eventStage;
 
-        GameObject* go_aq_barrier;
-        GameObject* go_aq_gate_runes;
-        GameObject* go_aq_gate_roots;
+        // WHE: GUIDs, re-resolved on each step. Raw pointers were kept across multi-minute timers and could dangle.
+        ObjectGuid barrierGUID;
+        ObjectGuid runesGUID;
+        ObjectGuid rootsGUID;
+        GameObject* go_aq_barrier = nullptr;
+        GameObject* go_aq_gate_runes = nullptr;
+        GameObject* go_aq_gate_roots = nullptr;
+
+        bool ResolveGates()
+        {
+            go_aq_barrier = ObjectAccessor::GetGameObject(*me, barrierGUID);
+            go_aq_gate_runes = ObjectAccessor::GetGameObject(*me, runesGUID);
+            go_aq_gate_roots = ObjectAccessor::GetGameObject(*me, rootsGUID);
+            return go_aq_barrier && go_aq_gate_runes && go_aq_gate_roots;
+        }
         // Invisible AQ barrier - removed by server during event, but we are allow event to repeat, so we do not place it
 //        GameObject *go_aq_ghost_gate;
 
@@ -291,6 +303,13 @@ public:
             {
                 if (eventTimer <= diff)
                 {
+                    if (!ResolveGates())
+                    {
+                        eventTimer = 0;
+                        eventStep = 0;
+                        eventStage = STAGE_OPEN_GATES;
+                        return;
+                    }
                     switch (eventStage)
                     {
                     case STAGE_OPEN_GATES:
@@ -389,6 +408,10 @@ public:
 
             if (!go_aq_barrier || !go_aq_gate_runes || !go_aq_gate_roots)
                 return;
+
+            barrierGUID = go_aq_barrier->GetGUID();
+            runesGUID = go_aq_gate_runes->GetGUID();
+            rootsGUID = go_aq_gate_roots->GetGUID();
 
             // The door is already open - don't open it again
             if (go_aq_barrier->GetGoState() == GO_STATE_ACTIVE)
