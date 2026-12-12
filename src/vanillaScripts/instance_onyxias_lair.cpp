@@ -28,6 +28,16 @@ ObjectData const creatureData[] =
                 { 0, 0 } // END
         };
 
+// The core (level 80) Onyxia relies on the instance's boss boundary to leash (Wave D core dropped its own
+// CheckInRoom): same circle as the core instance script. IP's Onyxia 40 keeps its own 95 yd CheckInRoom.
+BossBoundaryData const onyxiaBoundaries =
+{
+    { DATA_ONYXIA, new CircleBoundary(Position(-10.6155f, -219.357f), 113.0) }
+};
+
+// Core boss_onyxia's ACTION_WHELP_SUMMONED (Wave D: 1); IP's Onyxia 40 still listens for -1.
+static constexpr int32 CORE_ACTION_WHELP_SUMMONED = 1;
+
 class instance_onyxias_lair_40 : public InstanceMapScript
 {
 public:
@@ -52,6 +62,7 @@ public:
             ManyWhelpsCounter = 0;
             bDeepBreath = true;
             LoadObjectData(creatureData, nullptr);
+            LoadBossBoundaries(onyxiaBoundaries);
         }
 
         void OnGameObjectCreate(GameObject* go) override
@@ -65,7 +76,7 @@ public:
                         go->CastSpell((Unit*)nullptr, 17646);
 
                     if (Creature* onyxia = GetCreature(DATA_ONYXIA))
-                        onyxia->AI()->DoAction(-1);
+                        onyxia->AI()->DoAction(onyxia->GetEntry() == NPC_ONYXIA_40 ? -1 : CORE_ACTION_WHELP_SUMMONED);
 
                     break;
             }
