@@ -41,10 +41,14 @@ class gobject_dark_keeper_portrait : public GameObjectScript
 public:
     gobject_dark_keeper_portrait() : GameObjectScript("gobject_dark_keeper_portrait") { }
 
-    uint8_t DATA_TYPE_VAULT = 0;
-
-    bool OnGossipHello(Player* player, GameObject*) override
+    // WHE: the "vault used" state used to be a member of this single script object, so after the first use in any
+    // instance no Dark Keeper spawned anywhere until a restart. It now lives on the portrait itself (per instance):
+    // the portrait becomes unselectable once it has summoned a keeper.
+    bool OnGossipHello(Player* player, GameObject* go) override
     {
+        if (!go || go->HasGameObjectFlag(GO_FLAG_NOT_SELECTABLE))
+            return false;
+        uint8_t DATA_TYPE_VAULT = 0;
         switch (urand(0, 5))
         {
             case 0:
@@ -96,6 +100,8 @@ public:
                 }
                 break;
         }
+        if (DATA_TYPE_VAULT)
+            go->SetGameObjectFlag(GO_FLAG_NOT_SELECTABLE);
         return false;
     }
 };
